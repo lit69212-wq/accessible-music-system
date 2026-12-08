@@ -1,0 +1,19 @@
+{
+  "name": "accessible-music-system",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "基于大模型的无障碍音乐学习辅助系统",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "vite": "^6.0.7"
+  }
+}
