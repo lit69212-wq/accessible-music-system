@@ -115,7 +115,13 @@ async function send() {
     const answer = cleanText(data.answer || '')
     // 记录响应耗时，答辩时可以直接当“响应延迟”指标展示
     const cost = ((Date.now() - startedAt) / 1000).toFixed(1)
-    messages.value.push({ role: 'assistant', content: answer, cost })
+    messages.value.push({
+      role: 'assistant',
+      content: answer,
+      cost,
+      sources: data.sources || [],
+      retrieval: data.retrieval || '',
+    })
     if (autoSpeak.value) speak(answer)
   } catch (e) {
     errorText.value = '网络异常，请检查网络后重试。'
@@ -237,6 +243,13 @@ function clearChat() {
             <p class="msg-body">{{ msg.content }}</p>
 
             <p v-if="msg.cost" class="cost">本次回答用时 {{ msg.cost }} 秒</p>
+
+            <div v-if="msg.sources && msg.sources.length" class="sources">
+              <span class="sources-label">依据知识库条目：</span>
+              <span v-for="(s, si) in msg.sources" :key="s.id" class="chip">
+                {{ s.topic }}<template v-if="si < msg.sources.length - 1">、</template>
+              </span>
+            </div>
 
             <div v-if="msg.role === 'assistant'" class="msg-actions">
               <button type="button" class="mini" @click="speak(msg.content)">朗读这段</button>
@@ -429,6 +442,21 @@ body.hc .switch[aria-pressed='true'] {
   margin: 8px 0 0;
   font-size: 0.82rem;
   color: var(--text-weak);
+}
+
+.sources {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--text-weak);
+  line-height: 1.9;
+}
+
+.sources-label {
+  font-weight: 700;
+}
+
+.chip {
+  display: inline;
 }
 
 .mini {
