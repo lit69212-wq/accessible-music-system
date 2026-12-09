@@ -1,310 +1,161 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, onMounted, watch } from 'vue'
+import {
+  settings,
+  view,
+  go,
+  setMode,
+  MODES,
+  speechSupported,
+  stopSpeak,
+} from './store'
+import ChatView from './views/ChatView.vue'
+import PathView from './views/PathView.vue'
+import RhythmView from './views/RhythmView.vue'
+import KbView from './views/KbView.vue'
 
-/* ========== 用户画像设置 ========== */
-const profile = ref('hearing')      // hearing 听障 / vision 视障 / motor 肢体障碍 / none 一般
-const level = ref('零基础')
-const highContrast = ref(false)     // 高对比度模式
-const largeFont = ref(false)        // 大字号模式
-const autoSpeak = ref(false)        // 回答后自动朗读
-
-/* ========== 对话状态 ========== */
-const messages = ref([])            // { role: 'user' | 'assistant', content: string }
-const question = ref('')
-const loading = ref(false)
-const errorText = ref('')
-const chatBox = ref(null)
-const inputBox = ref(null)
-
-const profileOptions = [
-  { value: 'hearing', label: '听障学习者' },
-  { value: 'vision', label: '视障学习者' },
-  { value: 'motor', label: '肢体障碍学习者' },
-  { value: 'none', label: '一般学习者' },
+const TABS = [
+  { name: 'chat', label: '问答', tip: '向助手提音乐问题' },
+  { name: 'path', label: '学习路径', tip: '生成计划、记录进度、做练习' },
+  { name: 'rhythm', label: '节奏训练', tip: '节拍器，可看、可听、可摸' },
+  { name: 'kb', label: '知识库', tip: '查看 48 条音乐知识点原文' },
 ]
 
-const levelOptions = ['零基础', '入门', '有一定基础']
-
-/* 高对比度 / 大字号：切换 body 上的类，样式表里统一定义 */
-function toggleContrast() {
-  highContrast.value = !highContrast.value
-  document.body.classList.toggle('hc', highContrast.value)
-}
-
-function toggleLargeFont() {
-  largeFont.value = !largeFont.value
-  document.body.classList.toggle('lg', largeFont.value)
-}
-
-/* ========== 语音朗读（浏览器自带 Web Speech API，零成本、无需后端） ========== */
-const speechSupported = computed(
-  () => typeof window !== 'undefined' && 'speechSynthesis' in window
+const modeLabel = computed(
+  () => MODES.find((m) => m.value === settings.profile)?.label || '通用模式'
 )
-let currentUtterance = null
 
-function stripForSpeech(text) {
-  // 去掉 markdown 符号，避免读屏把 # 星号也读出来
-  return text.replace(/[#*`>]/g, '').replace(/\n{2,}/g, '\n')
+function pickMode(m) {
+  setMode(m.value)
 }
 
-function speak(text) {
-  if (!speechSupported.value || !text) return
-  window.speechSynthesis.cancel()
-  const u = new SpeechSynthesisUtterance(stripForSpeech(text))
-  u.lang = 'zh-CN'
-  u.rate = 0.95
-  currentUtterance = u
-  window.speechSynthesis.speak(u)
-}
-
-function stopSpeak() {
-  if (speechSupported.value) window.speechSynthesis.cancel()
-}
-
-onBeforeUnmount(stopSpeak)
-
-/* ========== 发送问题 ========== */
-async function scrollToBottom() {
-  await nextTick()
-  if (chatBox.value) chatBox.value.scrollTop = chatBox.value.scrollHeight
-}
-
-/* 去掉模型可能残留的 Markdown 符号，读屏软件会把这些符号念出来 */
-function cleanText(text) {
-  return text
-    .replace(/\*\*/g, '')
-    .replace(/^#{1,6}\s*/gm, '')
-    .replace(/`/g, '')
-    .replace(/^\s*[-*]\s+/gm, '· ')
-    .trim()
-}
-
-async function send() {
-  const q = question.value.trim()
-  if (!q || loading.value) return
-
-  errorText.value = ''
-  messages.value.push({ role: 'user', content: q })
-  question.value = ''
-  loading.value = true
-  const startedAt = Date.now()
-  scrollToBottom()
-
-  try {
-    const resp = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        question: q,
-        profile: profile.value,
-        level: level.value,
-        // 只回传对话历史，不带当前这句（后端会自己拼最后一句）
-        history: messages.value.slice(0, -1).slice(-10),
-      }),
-    })
-
-    const data = await resp.json().catch(() => ({}))
-
-    if (!resp.ok) {
-      errorText.value = data.error || `请求失败（HTTP ${resp.status}）`
-      messages.value.pop() // 失败就把这条用户消息撤回，避免对话错位
-      if (data.error) question.value = q
-      return
-    }
-
-    const answer = cleanText(data.answer || '')
-    // 记录响应耗时，答辩时可以直接当“响应延迟”指标展示
-    const cost = ((Date.now() - startedAt) / 1000).toFixed(1)
-    messages.value.push({
-      role: 'assistant',
-      content: answer,
-      cost,
-      sources: data.sources || [],
-      retrieval: data.retrieval || '',
-    })
-    if (autoSpeak.value) speak(answer)
-  } catch (e) {
-    errorText.value = '网络异常，请检查网络后重试。'
-    messages.value.pop()
-    question.value = q
-  } finally {
-    loading.value = false
-    scrollToBottom()
-    inputBox.value?.focus()
-  }
-}
-
-/* Ctrl+Enter 发送，Enter 换行——方便肢体障碍用户少按一次键 */
-function onKeydown(e) {
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-    e.preventDefault()
-    send()
-  }
-}
-
-function clearChat() {
-  messages.value = []
-  errorText.value = ''
+function onTab(name) {
   stopSpeak()
-  inputBox.value?.focus()
+  go(name)
 }
+
+/* 支持 ?view=path 这样的直达链接，方便演示时一键打开某一页 */
+onMounted(() => {
+  const v = new URLSearchParams(location.search).get('view')
+  if (v && TABS.some((t) => t.name === v)) view.name = v
+})
+
+watch(
+  () => view.name,
+  (n) => {
+    const url = new URL(location.href)
+    url.searchParams.set('view', n)
+    history.replaceState({}, '', url)
+  }
+)
 </script>
 
 <template>
-  <!-- 键盘用户按第一下 Tab 就能跳过导航直达主内容 -->
   <a class="skip-link" href="#main">跳到主要内容</a>
 
-  <div class="wrap">
+  <div class="app">
     <header class="site-header">
-      <h1>无障碍音乐学习助手</h1>
-      <p class="sub">面向听障、视障与肢体障碍学习者的音乐学习支持系统</p>
+      <div class="brand">
+        <h1>无障碍音乐学习助手</h1>
+        <p class="sub">面向听障、视障与肢体障碍学习者的音乐学习支持系统</p>
+      </div>
     </header>
 
-    <main id="main" tabindex="-1">
-      <!-- ============ 无障碍设置 ============ -->
-      <section class="panel" aria-labelledby="settings-title">
-        <h2 id="settings-title">学习设置</h2>
-
-        <div class="field">
-          <label for="profile">我的情况</label>
-          <select id="profile" v-model="profile">
-            <option v-for="opt in profileOptions" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </option>
-          </select>
-          <p class="hint">系统会按你选的感知方式调整讲解方式。</p>
-        </div>
-
-        <div class="field">
-          <label for="level">音乐基础</label>
-          <select id="level" v-model="level">
-            <option v-for="lv in levelOptions" :key="lv" :value="lv">{{ lv }}</option>
-          </select>
-        </div>
-
-        <div class="switches">
-          <button
-            type="button"
-            class="switch"
-            :aria-pressed="highContrast"
-            @click="toggleContrast"
-          >
-            高对比度：{{ highContrast ? '开' : '关' }}
-          </button>
-
-          <button
-            type="button"
-            class="switch"
-            :aria-pressed="largeFont"
-            @click="toggleLargeFont"
-          >
-            大字号：{{ largeFont ? '开' : '关' }}
-          </button>
-
-          <button
-            type="button"
-            class="switch"
-            :aria-pressed="autoSpeak"
-            :disabled="!speechSupported"
-            @click="autoSpeak = !autoSpeak"
-          >
-            自动朗读：{{ autoSpeak ? '开' : '关' }}
-          </button>
-        </div>
-
-        <p v-if="!speechSupported" class="hint warn">
-          当前浏览器不支持语音朗读，建议使用 Edge 或 Chrome。
-        </p>
-      </section>
-
-      <!-- ============ 对话区 ============ -->
-      <section class="panel" aria-labelledby="chat-title">
-        <h2 id="chat-title">提问</h2>
-
-        <!-- 朗读结果区域：role=log + aria-live 让读屏软件自动播报新内容 -->
-        <div
-          ref="chatBox"
-          class="chat-box"
-          role="log"
-          aria-live="polite"
-          aria-relevant="additions"
+    <!-- 无障碍设置：放最上面，一进来就能调 -->
+    <section class="bar" aria-labelledby="mode-title">
+      <h2 id="mode-title" class="bar-title">使用模式</h2>
+      <div class="modes" role="group" aria-labelledby="mode-title">
+        <button
+          v-for="m in MODES"
+          :key="m.value"
+          type="button"
+          class="mode-btn"
+          :class="{ on: settings.profile === m.value }"
+          :aria-pressed="settings.profile === m.value"
+          @click="pickMode(m)"
         >
-          <p v-if="messages.length === 0" class="empty">
-            还没有对话。可以试着问：什么是四分音符？大调和小调听起来有什么不同？怎样练习打拍子？
-          </p>
+          <span class="mode-name">{{ m.label }}</span>
+          <span class="mode-desc">{{ m.desc }}</span>
+        </button>
+      </div>
 
-          <article
-            v-for="(msg, i) in messages"
-            :key="i"
-            class="msg"
-            :class="msg.role"
-          >
-            <h3 class="msg-who">{{ msg.role === 'user' ? '我的问题' : '助手的回答' }}</h3>
-            <p class="msg-body">{{ msg.content }}</p>
+      <div class="toggles" role="group" aria-label="显示与朗读开关">
+        <button
+          type="button"
+          class="tg"
+          :aria-pressed="settings.lg"
+          @click="settings.lg = !settings.lg"
+        >
+          大字号：{{ settings.lg ? '开' : '关' }}
+        </button>
+        <button
+          type="button"
+          class="tg"
+          :aria-pressed="settings.hc"
+          @click="settings.hc = !settings.hc"
+        >
+          高对比度：{{ settings.hc ? '开' : '关' }}
+        </button>
+        <button
+          type="button"
+          class="tg"
+          :aria-pressed="settings.autoSpeak"
+          :disabled="!speechSupported"
+          @click="settings.autoSpeak = !settings.autoSpeak"
+        >
+          自动朗读：{{ settings.autoSpeak ? '开' : '关' }}
+        </button>
+      </div>
 
-            <p v-if="msg.cost" class="cost">本次回答用时 {{ msg.cost }} 秒</p>
+      <p class="sr-only" role="status">当前模式：{{ modeLabel }}</p>
+      <p v-if="!speechSupported" class="warn">
+        这个浏览器不支持语音朗读，建议用 Edge 或 Chrome。
+      </p>
+    </section>
 
-            <div v-if="msg.sources && msg.sources.length" class="sources">
-              <span class="sources-label">依据知识库条目：</span>
-              <span v-for="(s, si) in msg.sources" :key="s.id" class="chip">
-                {{ s.topic }}<template v-if="si < msg.sources.length - 1">、</template>
-              </span>
-            </div>
+    <!-- 主导航 -->
+    <nav class="tabs" aria-label="功能导航">
+      <button
+        v-for="t in TABS"
+        :key="t.name"
+        type="button"
+        class="tab"
+        :class="{ on: view.name === t.name }"
+        :aria-current="view.name === t.name ? 'page' : null"
+        @click="onTab(t.name)"
+      >
+        {{ t.label }}
+      </button>
+    </nav>
 
-            <div v-if="msg.role === 'assistant'" class="msg-actions">
-              <button type="button" class="mini" @click="speak(msg.content)">朗读这段</button>
-              <button type="button" class="mini" @click="stopSpeak">停止朗读</button>
-            </div>
-          </article>
+    <p class="sr-only" role="status">已切换到{{ TABS.find((t) => t.name === view.name)?.label }}</p>
 
-          <p v-if="loading" class="loading" role="status">助手正在思考，请稍候……</p>
-        </div>
-
-        <!-- 错误提示：role=alert 让读屏软件立刻播报 -->
-        <p v-if="errorText" class="error" role="alert">{{ errorText }}</p>
-
-        <div class="field">
-          <label for="question">你的问题</label>
-          <textarea
-            id="question"
-            ref="inputBox"
-            v-model="question"
-            rows="3"
-            placeholder="例如：音程是什么？我怎么用视觉的方式理解三拍子的节奏？"
-            @keydown="onKeydown"
-          ></textarea>
-          <p class="hint">按 Ctrl + Enter 快速发送，单独按 Enter 是换行。</p>
-        </div>
-
-        <div class="actions">
-          <button type="button" class="primary" :disabled="loading || !question.trim()" @click="send">
-            {{ loading ? '发送中……' : '发送问题' }}
-          </button>
-          <button type="button" class="switch" :disabled="loading" @click="clearChat">
-            清空对话
-          </button>
-        </div>
-      </section>
+    <main id="main" tabindex="-1">
+      <!-- 问答页用 v-show 保住对话记录，切回来还在 -->
+      <ChatView v-show="view.name === 'chat'" />
+      <PathView v-if="view.name === 'path'" />
+      <RhythmView v-if="view.name === 'rhythm'" />
+      <KbView v-if="view.name === 'kb'" />
     </main>
 
     <footer class="site-footer">
-      <p>微专业毕业设计作品 · 内容由大模型生成，仅供参考，专业问题请以教材和教师讲解为准。</p>
+      <p>微专业毕业设计作品 · 回答由大模型结合内置知识库生成，仅供参考，专业问题请以教材和教师讲解为准。</p>
     </footer>
   </div>
 </template>
 
 <style scoped>
-.wrap {
-  max-width: 860px;
+.app {
+  max-width: 980px;
   margin: 0 auto;
-  padding: 24px 18px 60px;
+  padding: 22px 18px 64px;
 }
 
 .site-header {
-  margin-bottom: 22px;
+  margin-bottom: 18px;
 }
 
-h1 {
+.brand h1 {
   font-size: 1.6rem;
   margin: 0 0 6px;
   line-height: 1.3;
@@ -316,200 +167,139 @@ h1 {
   font-size: 0.95rem;
 }
 
-.panel {
+.bar {
   background: var(--panel);
   border: 2px solid var(--border);
   border-radius: 12px;
-  padding: 20px;
-  margin-bottom: 20px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
 }
 
-h2 {
-  font-size: 1.15rem;
-  margin: 0 0 16px;
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--border);
-}
-
-.field {
-  margin-bottom: 16px;
-}
-
-label {
-  display: block;
-  font-weight: 700;
-  margin-bottom: 6px;
-}
-
-select,
-textarea {
-  width: 100%;
-}
-
-.hint {
-  margin: 6px 0 0;
-  font-size: 0.88rem;
+.bar-title {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
   color: var(--text-weak);
 }
 
-.hint.warn {
-  color: var(--danger);
+.modes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .modes {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.mode-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  background: var(--brand-weak);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  min-height: 56px;
+}
+
+.mode-btn.on {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+body.hc .mode-btn.on {
+  color: #000;
+}
+
+.mode-name {
   font-weight: 700;
 }
 
-.switches {
+.mode-desc {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  opacity: 0.85;
+}
+
+.toggles {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 8px;
+  margin-top: 12px;
 }
 
-.switch {
+.tg {
+  padding: 8px 14px;
   background: var(--panel);
   color: var(--text);
   border: 2px solid var(--border);
   border-radius: 8px;
-  padding: 9px 14px;
+  min-height: 44px;
 }
 
-.switch[aria-pressed='true'] {
+.tg[aria-pressed='true'] {
   background: var(--brand);
+  border-color: var(--brand);
   color: #fff;
   font-weight: 700;
 }
 
-body.hc .switch[aria-pressed='true'] {
+body.hc .tg[aria-pressed='true'] {
   color: #000;
 }
 
-.switch:disabled {
+.tg:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-.chat-box {
-  max-height: 460px;
-  overflow-y: auto;
-  border: 2px dashed var(--border);
-  border-radius: 10px;
-  padding: 14px;
+.warn {
+  margin: 10px 0 0;
+  color: var(--danger);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
   margin-bottom: 16px;
-  background: var(--bg);
-}
-
-.empty {
-  color: var(--text-weak);
-  margin: 0;
-}
-
-.msg {
-  margin-bottom: 18px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border);
-}
-
-.msg:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
+  border-bottom: 2px solid var(--border);
   padding-bottom: 0;
 }
 
-.msg-who {
-  font-size: 0.82rem;
-  margin: 0 0 6px;
-  letter-spacing: 0.05em;
-  color: var(--text-weak);
-  text-transform: none;
+.tab {
+  padding: 11px 20px;
+  background: transparent;
+  color: var(--text);
+  border: 2px solid transparent;
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  font-size: 1.02rem;
+  min-height: 46px;
 }
 
-.msg.user .msg-who {
+.tab.on {
+  background: var(--panel);
+  border-color: var(--border);
+  font-weight: 700;
   color: var(--brand);
 }
 
-.msg-body {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.msg-actions {
-  margin-top: 10px;
-  display: flex;
-  gap: 8px;
-}
-
-.cost {
-  margin: 8px 0 0;
-  font-size: 0.82rem;
-  color: var(--text-weak);
-}
-
-.sources {
-  margin-top: 8px;
-  font-size: 0.85rem;
-  color: var(--text-weak);
-  line-height: 1.9;
-}
-
-.sources-label {
-  font-weight: 700;
-}
-
-.chip {
-  display: inline;
-}
-
-.mini {
-  background: var(--brand-weak);
+body.hc .tab.on {
   color: var(--text);
-  border: 2px solid var(--border);
-  border-radius: 6px;
-  padding: 5px 12px;
-  font-size: 0.88rem;
-}
-
-.loading {
-  margin: 0;
-  color: var(--text-weak);
-  font-style: normal;
-}
-
-.error {
-  margin: 0 0 16px;
-  padding: 12px 14px;
-  border: 2px solid var(--danger);
-  border-radius: 8px;
-  color: var(--danger);
-  font-weight: 700;
-  background: var(--panel);
-}
-
-.actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.primary {
-  background: var(--brand);
-  color: #fff;
-  border: 2px solid var(--brand);
-  border-radius: 8px;
-  padding: 11px 26px;
-  font-weight: 700;
-}
-
-body.hc .primary {
-  color: #000;
-}
-
-.primary:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+  border-color: var(--border);
 }
 
 .site-footer {
-  margin-top: 28px;
+  margin-top: 30px;
   text-align: center;
   color: var(--text-weak);
   font-size: 0.85rem;

@@ -77,6 +77,59 @@ def _load_kb():
 
 _load_kb()
 
+# 练习题：与知识库条目一一对应，供学习路径的“练习—反馈”环节使用
+QUIZ = []
+try:
+    _qz = DATA_DIR / "quiz.json"
+    if _qz.exists():
+        QUIZ = json.loads(_qz.read_text(encoding="utf-8")).get("questions", [])
+except Exception:
+    QUIZ = []
+
+# 教学序列：按学科依赖关系编排（先音高与时值 → 记谱 → 节奏与音程 → 调式与和弦）
+CURRICULUM = [
+    {
+        "week": 1,
+        "title": "听见声音的形状",
+        "goal": "建立音高、音名、时值的基本概念，能用数量说出音的高低和长短",
+        "ids": ["kb001", "kb002", "kb003", "kb004", "kb008", "kb015"],
+    },
+    {
+        "week": 2,
+        "title": "把谱面读成信息",
+        "goal": "认识五线谱的坐标体系与两种谱号，知道音乐在纸上怎么摆",
+        "ids": ["kb005", "kb006", "kb007", "kb012", "kb020", "kb009"],
+    },
+    {
+        "week": 3,
+        "title": "节奏与音程：音乐的两个骨架",
+        "goal": "掌握拍子的强弱循环，能数出两个音之间的距离",
+        "ids": ["kb016", "kb017", "kb019", "kb021", "kb022", "kb023"],
+    },
+    {
+        "week": 4,
+        "title": "调式、和弦与结构",
+        "goal": "能分辨大调与小调，认识三和弦和常见曲式，听懂音乐怎么搭起来",
+        "ids": ["kb027", "kb028", "kb031", "kb034", "kb036", "kb037"],
+    },
+]
+
+# 每周配一条无障碍学习策略，按用户障碍类型选取
+STRATEGY_BY_PROFILE = {
+    "hearing": ["kb038", "kb039", "kb043", "kb038"],
+    "vision": ["kb041", "kb040", "kb041", "kb040"],
+    "motor": ["kb042", "kb046", "kb042", "kb046"],
+    "none": ["kb046", "kb044", "kb038", "kb036"],
+}
+
+# 学习目标影响周的先后顺序，但不改变知识依赖关系
+GOAL_ORDER = {
+    "乐理基础": [1, 2, 3, 4],
+    "节奏与律动": [3, 1, 2, 4],
+    "乐器入门": [1, 2, 3, 4],
+    "音乐欣赏": [3, 4, 1, 2],
+}
+
 # ============ 用户画像与提示词 ============
 PROFILE_HINTS = {
     "hearing": (
@@ -285,10 +338,97 @@ async def kb_list():
     return {
         "count": len(KB_ENTRIES),
         "entries": [
-            {"id": e["id"], "topic": e["topic"], "category": e["category"], "tags": e.get("tags", [])}
+            {
+                "id": e["id"],
+                "topic": e["topic"],
+                "category": e["category"],
+                "tags": e.get("tags", []),
+                "text": e.get("text", ""),
+            }
             for e in KB_ENTRIES.values()
         ],
     }
+
+
+# ============ 个性化学习路径 ============
+def build_plan(profile: str, level: str, goal: str):
+    if profile not in STRATEGY_BY_PROFILE:
+        profile = "none"
+    if goal not in GOAL_ORDER:
+        goal = "乐理基础"
+
+    order = GOAL_ORDER[goal]
+    strategies = STRATEGY_BY_PROFILE[profile]
+    # 每条知识点的建议学习时长：零基础 15 分钟，有基础 12 分钟
+    minutes = 15 if level == "零基础" else 12
+
+    weeks = []
+    for idx, week_no in enumerate(order):
+        src = next(w for w in CURRICULUM if w["week"] == week_no)
+        sid = strategies[idx]
+        s_entry = KB_ENTRIES.get(sid, {})
+
+        items = []
+        for bid in src["ids"]:
+            e = KB_ENTRIES.get(bid)
+            if not e:
+                continue
+            items.append({
+                "id": e["id"],
+                "topic": e["topic"],
+                "category": e["category"],
+                "text": e["text"],
+                "minutes": minutes,
+                "review": level != "零基础" and week_no == 1,
+            })
+
+        weeks.append({
+            "week": idx + 1,
+            "title": src["title"],
+            "goal": src["goal"],
+            "strategy": {
+                "id": sid,
+                "topic": s_entry.get("topic", ""),
+                "text": s_entry.get("text", ""),
+            },
+            "items": items,
+            "totalMinutes": sum(i["minutes"] for i in items),
+        })
+
+    return {
+        "profile": profile,
+        "level": level,
+        "goal": goal,
+        "weeks": weeks,
+        "totalItems": sum(len(w["items"]) for w in weeks),
+        "totalMinutes": sum(w["totalMinutes"] for w in weeks),
+    }
+
+
+@app.get("/plan")
+@app.get("/api/plan")
+async def plan(
+    profile: str = "none",
+    level: str = "零基础",
+    goal: str = "乐理基础",
+):
+    return build_plan(profile, level, goal)
+
+
+# ============ 练习题 ============
+@app.get("/quiz")
+@app.get("/api/quiz")
+async def quiz(ids: str = "", kb: str = "", limit: int = 0):
+    """按知识点 id 列表取配套题目：/api/quiz?ids=kb015,kb017"""
+    wanted = [x for x in (ids or "").split(",") if x]
+    pool = QUIZ
+    if wanted:
+        pool = [q for q in pool if q["kb"] in wanted]
+    elif kb:
+        pool = [q for q in pool if q["kb"] == kb]
+    if limit and limit > 0:
+        pool = pool[:limit]
+    return {"count": len(pool), "questions": pool}
 
 
 # 前端静态页面：打包时带上 dist/ 目录即由本服务对外提供

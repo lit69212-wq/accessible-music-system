@@ -33,6 +33,35 @@ body.lg {
   --font-base: 21px;
 }
 
+/* 模式预设：不只改行为，也改交互尺寸与信息密度 */
+/* 听障：视觉优先，字号略大，边框更明确 */
+body.mode-hearing {
+  --font-base: 18px;
+}
+
+/* 视障：行距和字距放大，读屏更好断句 */
+body.mode-vision {
+  --font-base: 19px;
+  letter-spacing: 0.02em;
+}
+
+body.mode-vision body,
+body.mode-vision {
+  line-height: 1.95;
+}
+
+/* 肢体障碍：所有可点目标都放大，最少 64px 高，减少误触与精细操作 */
+body.mode-motor button,
+body.mode-motor summary {
+  min-height: 64px;
+}
+
+body.mode-motor button {
+  font-size: 1.06rem;
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
 * {
   box-sizing: border-box;
 }
