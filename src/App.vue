@@ -14,6 +14,7 @@ import PathView from './views/PathView.vue'
 import RhythmView from './views/RhythmView.vue'
 import KbView from './views/KbView.vue'
 import FiguresView from './views/FiguresView.vue'
+import CompareView from './views/CompareView.vue'
 
 const TABS = [
   { name: 'chat', label: '问答', tip: '向助手提音乐问题' },
@@ -21,6 +22,7 @@ const TABS = [
   { name: 'rhythm', label: '节奏训练', tip: '节拍器，可看、可听、可摸' },
   { name: 'kb', label: '知识库', tip: '查看 48 条音乐知识点原文' },
   { name: 'figs', label: '看图学', tip: '按图浏览知识点，可打印学习卡' },
+  { name: 'cmp', label: '双版本', tip: '同一知识点，听障版和视障版并排对照' },
 ]
 
 const modeLabel = computed(
@@ -139,6 +141,7 @@ watch(
       <RhythmView v-if="view.name === 'rhythm'" />
       <KbView v-if="view.name === 'kb'" />
       <FiguresView v-if="view.name === 'figs'" />
+      <CompareView v-if="view.name === 'cmp'" />
     </main>
 
     <footer class="site-footer">
