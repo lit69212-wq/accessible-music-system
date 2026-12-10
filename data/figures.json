@@ -65,7 +65,17 @@
         { "name": "D5", "label": "D" },
         { "name": "F5", "label": "F" }
       ],
-      "caption": "高音谱号又叫 G 谱号，因为它圈住第二线，把这条线定为 G"
+      "caption": "高音谱号又叫 G 谱号，因为它圈住第二线，把这条线定为 G",
+      "jianpu": {
+        "key": "1 = C",
+        "notes": [
+          { "deg": 3 },
+          { "deg": 5 },
+          { "deg": 7 },
+          { "deg": 2, "oct": 1 },
+          { "deg": 4, "oct": 1 }
+        ]
+      }
     },
     "kb007": {
       "type": "staff",
@@ -167,7 +177,21 @@
         { "name": "B4", "label": "si" },
         { "name": "C5", "label": "do" }
       ],
-      "caption": "E 到 F、B 到 C 之间是半音，其余都是全音，这是大调明亮的来源"
+      "caption": "E 到 F、B 到 C 之间是半音，其余都是全音，这是大调明亮的来源",
+      "jianpu": {
+        "key": "1 = C",
+        "meter": "4/4",
+        "notes": [
+          { "deg": 1 },
+          { "deg": 2 },
+          { "deg": 3 },
+          { "deg": 4 },
+          { "deg": 5 },
+          { "deg": 6 },
+          { "deg": 7 },
+          { "deg": 1, "oct": 1 }
+        ]
+      }
     },
     "kb028": {
       "type": "keyboard",

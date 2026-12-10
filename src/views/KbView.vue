@@ -8,6 +8,8 @@ const loading = ref(true)
 const errorText = ref('')
 const keyword = ref('')
 const activeCat = ref('全部')
+/* 支持直达某一条：?view=kb&open=kb006，答辩时可直接演示某张配图 */
+const openId = ref(new URLSearchParams(location.search).get('open') || '')
 
 const CATEGORIES = [
   '音与音高',
@@ -53,6 +55,12 @@ onMounted(async () => {
     errorText.value = '知识库加载失败，请刷新重试。'
   } finally {
     loading.value = false
+    if (openId.value) {
+      setTimeout(() => {
+        const el = document.querySelector('.entry details[open]')
+        if (el) el.scrollIntoView({ block: 'center' })
+      }, 300)
+    }
   }
 })
 
@@ -110,7 +118,7 @@ function pickCat(c) {
 
     <ul class="list">
       <li v-for="e in filtered" :key="e.id" class="entry">
-        <details>
+        <details :open="e.id === openId">
           <summary>
             <span class="topic">{{ e.topic }}</span>
             <span class="cat">{{ e.category }}</span>

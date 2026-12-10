@@ -13,12 +13,14 @@ import ChatView from './views/ChatView.vue'
 import PathView from './views/PathView.vue'
 import RhythmView from './views/RhythmView.vue'
 import KbView from './views/KbView.vue'
+import FiguresView from './views/FiguresView.vue'
 
 const TABS = [
   { name: 'chat', label: '问答', tip: '向助手提音乐问题' },
   { name: 'path', label: '学习路径', tip: '生成计划、记录进度、做练习' },
   { name: 'rhythm', label: '节奏训练', tip: '节拍器，可看、可听、可摸' },
   { name: 'kb', label: '知识库', tip: '查看 48 条音乐知识点原文' },
+  { name: 'figs', label: '看图学', tip: '按图浏览知识点，可打印学习卡' },
 ]
 
 const modeLabel = computed(
@@ -136,6 +138,7 @@ watch(
       <PathView v-if="view.name === 'path'" />
       <RhythmView v-if="view.name === 'rhythm'" />
       <KbView v-if="view.name === 'kb'" />
+      <FiguresView v-if="view.name === 'figs'" />
     </main>
 
     <footer class="site-footer">

@@ -62,7 +62,7 @@ const staffAlt = computed(() => {
 })
 
 /* ---------- 钢琴键盘 ---------- */
-const KEYBOARD = { keyW: 46, whiteH: 132, blackW: 28, blackH: 82 }
+const KEYBOARD = { keyW: 46, whiteH: 132, blackW: 25, blackH: 76 }
 
 const keyboardModel = computed(() => {
   const f = props.figure
@@ -163,7 +163,49 @@ const rhythmAlt = computed(() => {
 const alt = computed(() => {
   if (props.figure.type === 'staff') return staffAlt.value
   if (props.figure.type === 'keyboard') return keyboardAlt.value
+  if (props.figure.type === 'jianpu') return jianpuAlt.value
   return rhythmAlt.value
+})
+
+/* ---------- 简谱 ---------- */
+/* 数字表示级数，上方一点高八度、下方一点低八度；短时值在数字下加横线，
+   长时值在数字右侧加短横。纯文字 + 线条，读屏和打印都友好。 */
+const jianpuModel = computed(() => {
+  const src = props.figure.type === 'jianpu' ? props.figure : props.figure.jianpu
+  if (!src || !src.notes || !src.notes.length) return null
+  const cell = 64
+  const notes = src.notes.map((n, i) => {
+    const oct = n.oct || 0
+    const dur = n.dur == null ? 1 : n.dur
+    return {
+      x: 56 + i * cell,
+      deg: n.deg,
+      dots: oct > 0 ? oct : 0,
+      lowDots: oct < 0 ? -oct : 0,
+      under: dur <= 0.25 ? 2 : dur <= 0.5 ? 1 : 0,
+      dashes: dur >= 2 ? Math.min(Math.floor(dur) - 1, 3) : 0,
+      label: n.label || '',
+    }
+  })
+  return {
+    notes,
+    width: 56 + notes.length * cell,
+    key: src.key || '1 = C',
+    meter: src.meter || '',
+  }
+})
+
+const jianpuAlt = computed(() => {
+  const f = props.figure
+  const src = f.type === 'jianpu' ? f : f.jianpu
+  const seq = (src.notes || [])
+    .map((n) => {
+      const o = n.oct || 0
+      const mark = o > 0 ? '（高八度）' : o < 0 ? '（低八度）' : ''
+      return `${n.deg}${mark}`
+    })
+    .join('、')
+  return `${f.title}的简谱：${src.key || '1 = C'}，音依次是 ${seq}。数字是级数，上面加点表示高八度，下面加点表示低八度。`
 })
 </script>
 
@@ -260,9 +302,70 @@ const alt = computed(() => {
       <text x="10" y="234" class="staff-hint">越靠上，音越高；音符画在线上或间里</text>
     </svg>
 
+    <!-- 简谱（独立图型，或作为五线谱的对照） -->
+    <template v-if="jianpuModel">
+      <p class="jp-head">
+        简谱{{ figure.type === 'staff' ? '对照' : '' }}
+        <span class="jp-key">{{ jianpuModel.key }}</span>
+        <span v-if="jianpuModel.meter" class="jp-key">{{ jianpuModel.meter }}</span>
+      </p>
+      <svg
+        class="svg"
+        :viewBox="`0 0 ${jianpuModel.width} 170`"
+        role="img"
+        :aria-label="jianpuAlt"
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <g v-for="(n, i) in jianpuModel.notes" :key="'jp' + i">
+          <text :x="n.x" y="86" class="jp-num" text-anchor="middle">{{ n.deg }}</text>
+          <!-- 高八度：数字上方的点 -->
+          <circle
+            v-for="d in n.dots"
+            :key="'up' + d"
+            :cx="n.x"
+            :cy="52 - (d - 1) * 12"
+            r="5.5"
+            class="jp-dot"
+          />
+          <!-- 低八度：数字下方的点 -->
+          <circle
+            v-for="d in n.lowDots"
+            :key="'dn' + d"
+            :cx="n.x"
+            :cy="106 + (d - 1) * 12"
+            r="5.5"
+            class="jp-dot"
+          />
+          <!-- 八分、十六分音符的减时线 -->
+          <line
+            v-for="d in n.under"
+            :key="'un' + d"
+            :x1="n.x - 13"
+            :y1="98 + (d - 1) * 8"
+            :x2="n.x + 13"
+            :y2="98 + (d - 1) * 8"
+            class="jp-under"
+          />
+          <!-- 二分、全音符的增时线 -->
+          <text
+            v-for="d in n.dashes"
+            :key="'da' + d"
+            :x="n.x + 22 + (d - 1) * 20"
+            y="86"
+            class="jp-dash"
+          >
+            —
+          </text>
+        </g>
+        <text x="8" y="160" class="staff-hint jp-hint">
+          数字 1—7 是级数，上面加点高八度，下面加点低八度
+        </text>
+      </svg>
+    </template>
+
     <!-- 钢琴键盘 -->
     <svg
-      v-else-if="figure.type === 'keyboard'"
+      v-if="figure.type === 'keyboard'"
       class="svg"
       :viewBox="`0 0 ${keyboardModel.width} 170`"
       role="img"
@@ -298,7 +401,7 @@ const alt = computed(() => {
 
     <!-- 节奏点阵 -->
     <svg
-      v-else
+      v-if="figure.type !== 'staff' && figure.type !== 'keyboard' && figure.type !== 'jianpu'"
       class="svg"
       :viewBox="`0 0 ${rhythmModel.width} ${rhythmModel.height}`"
       role="img"
@@ -385,6 +488,47 @@ const alt = computed(() => {
   height: auto;
   display: block;
   max-height: 300px;
+}
+
+/* 简谱 */
+.jp-head {
+  margin: 12px 0 2px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--text-weak);
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.jp-key {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.jp-num {
+  fill: var(--text);
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.jp-dot {
+  fill: var(--text);
+}
+
+.jp-under {
+  stroke: var(--text);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.jp-dash {
+  fill: var(--text);
+  font-size: 30px;
+}
+
+.jp-hint {
+  font-size: 16px;
 }
 
 /* 五线谱 */
