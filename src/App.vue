@@ -22,7 +22,7 @@ const TABS = [
   { name: 'rhythm', label: '节奏训练', tip: '节拍器，可看、可听、可摸' },
   { name: 'kb', label: '知识库', tip: '查看 48 条音乐知识点原文' },
   { name: 'figs', label: '看图学', tip: '按图浏览知识点，可打印学习卡' },
-  { name: 'cmp', label: '双版本', tip: '同一知识点，听障版和视障版并排对照' },
+  { name: 'cmp', label: '对照', tip: '同一知识点，听障版和视障版并排对照' },
 ]
 
 const modeLabel = computed(
@@ -57,15 +57,23 @@ watch(
 <template>
   <a class="skip-link" href="#main">跳到主要内容</a>
 
-  <div class="app">
-    <header class="site-header">
+  <header class="hero">
+    <div class="hero-inner">
       <div class="brand">
+        <p class="eyebrow">微专业毕业设计 · 无障碍学习</p>
         <h1>无障碍音乐学习助手</h1>
-        <p class="sub">面向听障、视障与肢体障碍学习者的音乐学习支持系统</p>
+        <p class="sub">看得见节奏，听得到谱面，摸得着拍子 —— 面向听障、视障与肢体障碍学习者</p>
       </div>
-    </header>
+      <div class="hero-badges" aria-hidden="true">
+        <span>48 条知识库</span>
+        <span>21 张配图</span>
+        <span>四种使用模式</span>
+      </div>
+    </div>
+  </header>
 
-    <!-- 无障碍设置：放最上面，一进来就能调 -->
+  <div class="app">
+    <!-- 无障碍设置：一进来就能调，但不再占满整屏 -->
     <section class="bar" aria-labelledby="mode-title">
       <h2 id="mode-title" class="bar-title">使用模式</h2>
       <div class="modes" role="group" aria-labelledby="mode-title">
@@ -76,10 +84,10 @@ watch(
           class="mode-btn"
           :class="{ on: settings.profile === m.value }"
           :aria-pressed="settings.profile === m.value"
+          :aria-label="`${m.label}：${m.desc}`"
           @click="pickMode(m)"
         >
           <span class="mode-name">{{ m.label }}</span>
-          <span class="mode-desc">{{ m.desc }}</span>
         </button>
       </div>
 
@@ -90,7 +98,7 @@ watch(
           :aria-pressed="settings.lg"
           @click="settings.lg = !settings.lg"
         >
-          大字号：{{ settings.lg ? '开' : '关' }}
+          大字号 · {{ settings.lg ? '开' : '关' }}
         </button>
         <button
           type="button"
@@ -98,7 +106,7 @@ watch(
           :aria-pressed="settings.hc"
           @click="settings.hc = !settings.hc"
         >
-          高对比度：{{ settings.hc ? '开' : '关' }}
+          高对比度 · {{ settings.hc ? '开' : '关' }}
         </button>
         <button
           type="button"
@@ -107,7 +115,7 @@ watch(
           :disabled="!speechSupported"
           @click="settings.autoSpeak = !settings.autoSpeak"
         >
-          自动朗读：{{ settings.autoSpeak ? '开' : '关' }}
+          自动朗读 · {{ settings.autoSpeak ? '开' : '关' }}
         </button>
       </div>
 
@@ -151,72 +159,140 @@ watch(
 </template>
 
 <style scoped>
-.app {
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 22px 18px 64px;
+/* ===== 顶部横幅 ===== */
+.hero {
+  background: var(--bg-hero);
+  border-bottom: 1px solid var(--line);
+  padding: 34px 18px 30px;
 }
 
-.site-header {
-  margin-bottom: 18px;
+.hero-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  gap: 18px;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  color: var(--brand);
+  font-weight: 700;
 }
 
 .brand h1 {
-  font-size: 1.6rem;
-  margin: 0 0 6px;
-  line-height: 1.3;
+  font-size: 2rem;
+  margin: 0 0 8px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .sub {
   margin: 0;
   color: var(--text-weak);
-  font-size: 0.95rem;
+  font-size: 0.98rem;
+  max-width: 46ch;
 }
 
-.bar {
-  background: var(--panel);
-  border: 2px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 16px;
-  margin-bottom: 14px;
+.hero-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.bar-title {
-  margin: 0 0 10px;
-  font-size: 0.95rem;
-  letter-spacing: 0.04em;
-  color: var(--text-weak);
+.hero-badges span {
+  font-size: 0.82rem;
+  color: var(--brand-deep);
+  background: #ffffffcc;
+  border: 1px solid #d7e3ff;
+  border-radius: 999px;
+  padding: 4px 12px;
 }
 
-.modes {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+body.hc .hero-badges span {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text);
 }
 
-@media (max-width: 720px) {
-  .modes {
-    grid-template-columns: repeat(2, 1fr);
+@media (max-width: 640px) {
+  .hero {
+    padding: 24px 16px 20px;
+  }
+
+  .brand h1 {
+    font-size: 1.55rem;
+  }
+
+  .hero-badges {
+    display: none;
   }
 }
 
-.mode-btn {
+.app {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 18px 18px 72px;
+}
+
+@media (max-width: 640px) {
+  .app {
+    padding: 14px 14px 56px;
+  }
+}
+
+/* ===== 模式条：一行放完，不再占满首屏 ===== */
+.bar {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 12px 14px;
+  margin-bottom: 12px;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: left;
-  padding: 10px 12px;
-  background: var(--brand-weak);
-  border: 2px solid var(--border);
-  border-radius: 10px;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.bar-title {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  color: var(--text-weak);
+  font-weight: 700;
+}
+
+.modes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mode-btn {
+  padding: 0 14px;
+  min-height: 40px;
+  background: var(--panel-soft);
+  border: 1px solid var(--border);
+  border-radius: 999px;
   color: var(--text);
-  min-height: 56px;
+  font-size: 0.94rem;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.mode-btn:hover {
+  border-color: var(--brand);
 }
 
 .mode-btn.on {
   background: var(--brand);
   border-color: var(--brand);
   color: #fff;
+  font-weight: 700;
 }
 
 body.hc .mode-btn.on {
@@ -224,40 +300,36 @@ body.hc .mode-btn.on {
 }
 
 .mode-name {
-  font-weight: 700;
-}
-
-.mode-desc {
-  font-size: 0.8rem;
-  line-height: 1.45;
-  opacity: 0.85;
+  font-weight: inherit;
 }
 
 .toggles {
   display: flex;
+  gap: 8px;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 12px;
+  margin-left: auto;
 }
 
 .tg {
-  padding: 8px 14px;
+  padding: 0 12px;
   background: var(--panel);
   color: var(--text);
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  min-height: 36px;
+  font-size: 0.88rem;
 }
 
 .tg[aria-pressed='true'] {
-  background: var(--brand);
+  background: var(--brand-weak);
   border-color: var(--brand);
-  color: #fff;
+  color: var(--brand-deep);
   font-weight: 700;
 }
 
 body.hc .tg[aria-pressed='true'] {
-  color: #000;
+  background: transparent;
+  color: var(--text);
 }
 
 .tg:disabled {
@@ -266,52 +338,84 @@ body.hc .tg[aria-pressed='true'] {
 }
 
 .warn {
-  margin: 10px 0 0;
+  width: 100%;
+  margin: 6px 0 0;
   color: var(--danger);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
+@media (max-width: 780px) {
+  .toggles {
+    margin-left: 0;
+  }
+}
+
+/* ===== 导航：胶囊式，窄屏可横向滚动 ===== */
 .tabs {
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-  border-bottom: 2px solid var(--border);
-  padding-bottom: 0;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 16px 0 16px;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .tab {
+    padding: 0 13px;
+    font-size: 0.92rem;
+    min-height: 40px;
+  }
 }
 
 .tab {
-  padding: 11px 20px;
+  padding: 0 18px;
+  min-height: 42px;
   background: transparent;
+  color: var(--text-weak);
+  border: none;
+  border-radius: 999px;
+  font-size: 0.98rem;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tab:hover {
   color: var(--text);
-  border: 2px solid transparent;
-  border-bottom: none;
-  border-radius: 10px 10px 0 0;
-  font-size: 1.02rem;
-  min-height: 46px;
+  background: var(--panel-soft);
 }
 
 .tab.on {
-  background: var(--panel);
-  border-color: var(--border);
+  background: var(--brand);
+  color: #fff;
   font-weight: 700;
-  color: var(--brand);
 }
 
 body.hc .tab.on {
-  color: var(--text);
-  border-color: var(--border);
+  color: #000;
 }
 
 .site-footer {
-  margin-top: 30px;
+  margin-top: 34px;
   text-align: center;
   color: var(--text-weak);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+  line-height: 1.7;
 }
 
 .site-footer p {
-  margin: 0;
+  margin: 0 auto;
+  max-width: 60ch;
 }
 </style>

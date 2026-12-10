@@ -221,6 +221,7 @@ onBeforeUnmount(() => {
           v-if="figureOf(msg)"
           :figure="figureOf(msg)"
           compact
+          foldable
         />
 
         <div v-if="msg.role === 'assistant'" class="msg-actions">
@@ -275,68 +276,67 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.panel {
-  background: var(--panel);
-  border: 2px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
-}
+/* 面板外观统一在 style.css 里定义 */
 
 h2 {
-  font-size: 1.15rem;
-  margin: 0 0 14px;
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--border);
+  font-size: 1.25rem;
+  margin: 0 0 16px;
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 .suggest {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .chip {
-  background: var(--brand-weak);
+  background: var(--panel);
   color: var(--text);
-  border: 2px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 7px 14px;
+  padding: 8px 14px;
   font-size: 0.9rem;
   text-align: left;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.chip:hover {
+  border-color: var(--brand);
+  background: var(--brand-weak);
 }
 
 .chat-box {
-  max-height: 460px;
+  max-height: 480px;
   overflow-y: auto;
-  border: 2px dashed var(--border);
-  border-radius: 10px;
-  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
   margin-bottom: 16px;
-  background: var(--bg);
+  background: var(--panel-soft);
 }
 
 .empty {
   color: var(--text-weak);
   margin: 0;
+  padding: 18px 6px;
+  text-align: center;
 }
 
 .msg {
-  margin-bottom: 18px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border);
-}
-
-.msg:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
+  margin-bottom: 16px;
   padding-bottom: 0;
+  border-bottom: none;
 }
 
 .msg-who {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   margin: 0 0 6px;
   color: var(--text-weak);
+  letter-spacing: 0.04em;
 }
 
 .msg.user .msg-who {
@@ -347,6 +347,12 @@ h2 {
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.msg.user .msg-body {
+  background: var(--brand-weak);
+  border-radius: 12px;
+  padding: 10px 14px;
 }
 
 .msg-actions {

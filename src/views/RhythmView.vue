@@ -206,18 +206,13 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.panel {
-  background: var(--panel);
-  border: 2px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
-}
+/* 面板外观统一在 style.css 里定义 */
 
 h2 {
   font-size: 1.15rem;
   margin: 0 0 14px;
   padding-bottom: 8px;
-  border-bottom: 2px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 
 .lead {

@@ -5,27 +5,40 @@
 */
 
 :root {
-  --bg: #f7f7fa;
+  --bg: #f2f5fb;
+  --bg-hero: linear-gradient(180deg, #e9f0ff 0%, #f2f5fb 100%);
   --panel: #ffffff;
-  --text: #1a1a1a;
-  --text-weak: #4a4a55;
-  --brand: #1f5fbf;
-  --brand-weak: #e8f0fd;
-  --border: #c9ccd6;
+  --panel-soft: #f8faff;
+  --text: #16181d;
+  --text-weak: #55607a;
+  --brand: #2563eb;
+  --brand-deep: #1d4ed8;
+  --brand-weak: #e8f0ff;
+  --border: #98a1b2; /* 控件边界，保持 3:1 对比 */
+  --line: #e6ebf5; /* 卡片描边，装饰性 */
   --danger: #b3261e;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow: 0 10px 30px -18px rgba(16, 24, 40, 0.28);
+  --radius: 16px;
   --font-base: 17px;
 }
 
 /* 高对比度模式：黑底、黄字、无灰度装饰 */
 body.hc {
   --bg: #000000;
+  --bg-hero: #000000;
   --panel: #0a0a0a;
+  --panel-soft: #0a0a0a;
   --text: #ffe600;
   --text-weak: #ffe600;
   --brand: #ffe600;
+  --brand-deep: #ffe600;
   --brand-weak: #1a1a00;
   --border: #ffe600;
+  --line: #ffe600;
   --danger: #ff6b6b;
+  --shadow: none;
+  --shadow-sm: none;
 }
 
 /* 大字号模式 */
@@ -73,8 +86,124 @@ body {
   background: var(--bg);
   color: var(--text);
   font-size: var(--font-base);
-  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui,
+    sans-serif;
   line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+/* ===== 通用面板与卡片：所有页面共用一套观感 ===== */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* 各页面里的内容卡片统一成细边 + 轻投影，避免到处都是粗黑框 */
+.card,
+.chord,
+.entry,
+.item,
+.week,
+.col,
+.fig,
+.quiz-card {
+  border-width: 1px !important;
+  border-color: var(--line) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: 18px 16px;
+  }
+}
+
+/* 小按钮：次操作统一用这一套 */
+.mini {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.92rem;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+}
+
+.mini:hover {
+  background: var(--brand-weak);
+  border-color: var(--brand);
+}
+
+.mini:active {
+  transform: translateY(1px);
+}
+
+/* 胶囊筛选按钮 */
+.chip {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.9rem;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.chip:hover {
+  border-color: var(--brand);
+}
+
+.chip[aria-pressed='true'],
+.chip.on {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+  font-weight: 700;
+}
+
+body.hc .chip[aria-pressed='true'],
+body.hc .chip.on {
+  color: #000;
+}
+
+/* 主按钮 */
+.btn {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid var(--brand);
+  background: var(--brand);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.15s ease;
+}
+
+.btn:hover {
+  background: var(--brand-deep);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--brand);
+}
+
+body.hc .btn {
+  color: #000;
 }
 
 /* 键盘焦点框：粗、有颜色，任何主题下都看得见 */

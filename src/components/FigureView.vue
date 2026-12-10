@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { speak } from '../store'
 
 /* 三种图全部用 SVG 按坐标绘制：
@@ -11,9 +11,12 @@ import { speak } from '../store'
 const props = defineProps({
   figure: { type: Object, required: true },
   compact: { type: Boolean, default: false },
+  /* 聊天里正文优先：图默认折叠，点一下再看 */
+  foldable: { type: Boolean, default: false },
 })
 
 const LETTER = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 }
+const open = ref(false)
 const WHITE_SEQ = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
 
 function parseNote(name) {
@@ -210,11 +213,22 @@ const jianpuAlt = computed(() => {
 </script>
 
 <template>
-  <figure class="fig" :class="{ compact }">
-    <figcaption class="fig-cap">
-      <span class="fig-title">{{ figure.title }}</span>
-      <button type="button" class="mini" @click="speak(alt)">朗读图意</button>
-    </figcaption>
+  <div class="fig-wrap" :class="{ foldable }">
+    <button
+      v-if="foldable"
+      type="button"
+      class="fold-btn"
+      :aria-expanded="open ? 'true' : 'false'"
+      @click="open = !open"
+    >
+      {{ open ? '收起配图' : `看配图：${figure.title}` }}
+    </button>
+
+    <figure v-show="!foldable || open" class="fig" :class="{ compact }">
+      <figcaption class="fig-cap">
+        <span class="fig-title">{{ figure.title }}</span>
+        <button type="button" class="mini" @click="speak(alt)">朗读图意</button>
+      </figcaption>
 
     <!-- 五线谱 -->
     <svg
@@ -357,10 +371,8 @@ const jianpuAlt = computed(() => {
             —
           </text>
         </g>
-        <text x="8" y="160" class="staff-hint jp-hint">
-          数字 1—7 是级数，上面加点高八度，下面加点低八度
-        </text>
       </svg>
+      <p class="jp-note">数字 1—7 是级数，上面加点高八度，下面加点低八度</p>
     </template>
 
     <!-- 钢琴键盘 -->
@@ -448,15 +460,34 @@ const jianpuAlt = computed(() => {
 
     <p v-if="figure.caption" class="cap">{{ figure.caption }}</p>
   </figure>
+  </div>
 </template>
 
 <style scoped>
 .fig {
   margin: 14px 0 0;
-  border: 2px solid var(--border);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   padding: 12px 14px 10px;
-  background: var(--panel);
+  background: var(--panel-soft);
+}
+
+.fold-btn {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  text-align: left;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--panel-soft);
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.fold-btn:hover {
+  background: var(--brand-weak);
 }
 
 .fig.compact {
@@ -529,6 +560,17 @@ const jianpuAlt = computed(() => {
 
 .jp-hint {
   font-size: 16px;
+}
+
+.jp-note {
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  color: var(--text-weak);
+  line-height: 1.6;
+}
+
+.fig.compact .jp-note {
+  display: none;
 }
 
 /* 五线谱 */
