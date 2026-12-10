@@ -1,0 +1,240 @@
+{
+  "meta": {
+    "note": "图像由前端 SVG 按坐标绘制，不调用图像生成模型，保证音位、和弦构成不会画错",
+    "types": ["staff", "keyboard", "rhythm"]
+  },
+  "figures": {
+    "kb001": {
+      "type": "keyboard",
+      "title": "C 大调七个音与唱名",
+      "octaves": 1,
+      "start": "C4",
+      "highlight": ["C4", "D4", "E4", "F4", "G4", "A4", "B4"],
+      "labels": {
+        "C4": "do（C）",
+        "D4": "re（D）",
+        "E4": "mi（E）",
+        "F4": "fa（F）",
+        "G4": "sol（G）",
+        "A4": "la（A）",
+        "B4": "si（B）"
+      },
+      "caption": "白键依次就是 C 大调的 do 到 si，音名固定，唱名随调变化"
+    },
+    "kb002": {
+      "type": "keyboard",
+      "title": "一个八度：中央 C 到高八度 C",
+      "octaves": 2,
+      "start": "C4",
+      "highlight": ["C4", "C5"],
+      "labels": { "C4": "中央 C", "C5": "高八度 C（频率 ×2）" },
+      "caption": "两个 C 之间就是八度，频率正好翻倍，所以听起来是同一个音的高低两版"
+    },
+    "kb003": {
+      "type": "keyboard",
+      "title": "半音与全音：相邻键与隔一个键",
+      "octaves": 1,
+      "start": "C4",
+      "highlight": ["C4", "C#4", "E4", "F4"],
+      "labels": {
+        "C4": "C",
+        "C#4": "C 到升 C＝半音",
+        "E4": "E",
+        "F4": "E 到 F＝半音"
+      },
+      "caption": "C 到 D 中间隔一个黑键，是全音；E 到 F 之间没有黑键，是半音"
+    },
+    "kb005": {
+      "type": "staff",
+      "title": "五线谱的五条线与四个间",
+      "clef": "treble",
+      "meter": "",
+      "notes": [],
+      "showLadder": true,
+      "caption": "从下往上数：第一线到第五线，线与线之间是第一间到第四间"
+    },
+    "kb006": {
+      "type": "staff",
+      "title": "高音谱号五条线上的音（第二线是 G）",
+      "clef": "treble",
+      "meter": "4/4",
+      "notes": [
+        { "name": "E4", "label": "E" },
+        { "name": "G4", "label": "G" },
+        { "name": "B4", "label": "B" },
+        { "name": "D5", "label": "D" },
+        { "name": "F5", "label": "F" }
+      ],
+      "caption": "高音谱号又叫 G 谱号，因为它圈住第二线，把这条线定为 G"
+    },
+    "kb007": {
+      "type": "staff",
+      "title": "低音谱号：第四线是 F",
+      "clef": "bass",
+      "meter": "4/4",
+      "notes": [
+        { "name": "G2", "label": "G" },
+        { "name": "B2", "label": "B" },
+        { "name": "D3", "label": "D" },
+        { "name": "F3", "label": "F" },
+        { "name": "A3", "label": "A" }
+      ],
+      "caption": "低音谱号两个点夹住第四线，所以也叫 F 谱号"
+    },
+    "kb008": {
+      "type": "rhythm",
+      "title": "常见音符时值：四个四分音符＝一个全音符",
+      "beats": 4,
+      "groups": 1,
+      "pattern": ["全音符", "二分", "二分", "四分"],
+      "caption": "每往下一级，时值减半，形状上多一条符尾或多一根符干"
+    },
+    "kb015": {
+      "type": "rhythm",
+      "title": "4/4 拍：每小节四拍，以四分音符为一拍",
+      "beats": 4,
+      "groups": 2,
+      "pattern": ["强", "弱", "次强", "弱"],
+      "caption": "分子表示每小节几拍，分母表示以什么音符为一拍"
+    },
+    "kb016": {
+      "type": "rhythm",
+      "title": "四拍子：强、弱、次强、弱",
+      "beats": 4,
+      "groups": 3,
+      "pattern": ["强", "弱", "次强", "弱"],
+      "caption": "第三拍比二、四拍稍重，但没有第一拍重；二拍子则是强、弱"
+    },
+    "kb017": {
+      "type": "rhythm",
+      "title": "三拍子：强、弱、弱",
+      "beats": 3,
+      "groups": 4,
+      "pattern": ["强", "弱", "弱"],
+      "caption": "三拍子像转圈，圆舞曲的「嘭—嚓—嚓」就是这个规律"
+    },
+    "kb018": {
+      "type": "rhythm",
+      "title": "六八拍：六个八分音符，分成两组三个",
+      "beats": 6,
+      "groups": 2,
+      "pattern": ["强", "弱", "弱", "次强", "弱", "弱"],
+      "caption": "实际感觉是两大拍，每大拍里三个小音，所以有流动、起伏的感觉"
+    },
+    "kb021": {
+      "type": "keyboard",
+      "title": "从 C 到 E 是三度音程",
+      "octaves": 1,
+      "start": "C4",
+      "highlight": ["C4", "E4"],
+      "labels": { "C4": "根音 C（数 1）", "E4": "E（数 3）" },
+      "caption": "数音程要把起点算进去：C 是一、D 是二、E 是三，所以 C 到 E 是三度"
+    },
+    "kb022": {
+      "type": "keyboard",
+      "title": "大三度与小三度只差一个半音",
+      "octaves": 1,
+      "start": "C4",
+      "highlight": ["C4", "D#4", "E4"],
+      "labels": {
+        "C4": "C",
+        "D#4": "升 D（小三度的上音）",
+        "E4": "E（大三度的上音）"
+      },
+      "caption": "C 到 E 是四个半音（大三度，明亮）；C 到降 E 是三个半音（小三度，柔和）"
+    },
+    "kb023": {
+      "type": "keyboard",
+      "title": "纯五度：C 到 G，七个半音",
+      "octaves": 1,
+      "start": "C4",
+      "highlight": ["C4", "G4"],
+      "labels": { "C4": "C", "G4": "G（纯五度）" },
+      "caption": "纯五度听起来空灵开阔，吉他调弦就靠它"
+    },
+    "kb027": {
+      "type": "staff",
+      "title": "C 大调音阶：全全半全全全半",
+      "clef": "treble",
+      "meter": "4/4",
+      "notes": [
+        { "name": "C4", "label": "do" },
+        { "name": "D4", "label": "re" },
+        { "name": "E4", "label": "mi" },
+        { "name": "F4", "label": "fa" },
+        { "name": "G4", "label": "sol" },
+        { "name": "A4", "label": "la" },
+        { "name": "B4", "label": "si" },
+        { "name": "C5", "label": "do" }
+      ],
+      "caption": "E 到 F、B 到 C 之间是半音，其余都是全音，这是大调明亮的来源"
+    },
+    "kb028": {
+      "type": "keyboard",
+      "title": "a 小调的音：la、do、mi",
+      "octaves": 1,
+      "start": "A3",
+      "highlight": ["A3", "C4", "E4"],
+      "labels": { "A3": "主音 la", "C4": "do（小三度）", "E4": "mi（纯五度）" },
+      "caption": "自然小调是「全半全全半全全」，主音上方是小三度，所以听起来偏暗"
+    },
+    "kb031": {
+      "type": "keyboard",
+      "title": "C 大三和弦：C—E—G（4＋3 个半音）",
+      "octaves": 1,
+      "start": "C4",
+      "highlight": ["C4", "E4", "G4"],
+      "labels": {
+        "C4": "根音 C",
+        "E4": "三音 E（+4 半音）",
+        "G4": "五音 G（+7 半音）"
+      },
+      "caption": "根音加大三度再加小三度，就是大三和弦；把小三度放下面就是小三和弦"
+    },
+    "kb034": {
+      "type": "keyboard",
+      "title": "主和弦与属和弦：C 与 G",
+      "octaves": 1,
+      "start": "C4",
+      "highlight": ["C4", "E4", "G4", "B4", "D4"],
+      "labels": {
+        "C4": "C 和弦根音",
+        "E4": "C 和弦三音",
+        "G4": "C 和弦五音，也是 G 和弦根音",
+        "B4": "G 和弦三音",
+        "D4": "G 和弦五音"
+      },
+      "caption": "主和弦最稳定，属和弦紧张、想回到主和弦，所以结尾常用「属到主」"
+    },
+    "kb038": {
+      "type": "rhythm",
+      "title": "听障：把三拍子画成大小点",
+      "beats": 3,
+      "groups": 4,
+      "pattern": ["大", "小", "小"],
+      "caption": "点越大表示越强，等距表示拍子均匀，一张图就能看见节拍骨架"
+    },
+    "kb039": {
+      "type": "rhythm",
+      "title": "听障：跟着振动数拍子",
+      "beats": 4,
+      "groups": 3,
+      "pattern": ["重（长震）", "轻", "次重", "轻"],
+      "caption": "手机贴掌心，重拍震得更长，靠这个分辨强弱的循环"
+    },
+    "kb041": {
+      "type": "staff",
+      "title": "视障：把谱面位置说成可以数出来的话",
+      "clef": "treble",
+      "meter": "4/4",
+      "notes": [
+        { "name": "C4", "label": "下加一线" },
+        { "name": "E4", "label": "第一线" },
+        { "name": "G4", "label": "第二线" },
+        { "name": "B4", "label": "第三线" },
+        { "name": "D5", "label": "第四线" }
+      ],
+      "caption": "不要用「这里、那个」，要用「第几线、第几间、下加一线」这类绝对位置"
+    }
+  }
+}

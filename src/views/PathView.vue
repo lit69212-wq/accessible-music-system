@@ -10,6 +10,7 @@ import {
   askAbout,
 } from '../store'
 import QuizCard from '../components/QuizCard.vue'
+import FigureView from '../components/FigureView.vue'
 
 const goals = ['乐理基础', '节奏与律动', '乐器入门', '音乐欣赏']
 const levels = ['零基础', '入门', '有一定基础']
@@ -233,6 +234,7 @@ function quizCount(week) {
             <details class="item-text">
               <summary>看讲解</summary>
               <p>{{ item.text }}</p>
+              <FigureView v-if="item.figure" :figure="item.figure" compact />
               <div class="item-acts">
                 <button type="button" class="mini" @click="speak(item.text)">朗读</button>
                 <button type="button" class="mini" @click="askAbout(item.topic + '是什么？请结合我的情况讲清楚。')">

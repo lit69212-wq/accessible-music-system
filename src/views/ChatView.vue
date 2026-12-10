@@ -8,6 +8,7 @@ import {
   speechSupported,
   cleanText,
 } from '../store'
+import FigureView from '../components/FigureView.vue'
 
 const messages = ref([])
 const question = ref('')
@@ -43,6 +44,28 @@ watch(
 function fill(q) {
   question.value = q
   inputBox.value?.focus()
+}
+
+/* 一条回答最多展示一张配图：优先选与问题最贴合的条目，否则取第一条带图的 */
+function figureOf(msg) {
+  if (!msg.sources) return null
+  const withFig = msg.sources.filter((s) => s.figure)
+  if (!withFig.length) return null
+  const q = String(msg.q || '')
+  let best = withFig[0]
+  let bestScore = -1
+  withFig.forEach((s) => {
+    let score = 0
+    if (q.includes(s.topic)) score += 20
+    for (let i = 0; i < s.topic.length - 1; i += 1) {
+      if (q.includes(s.topic.slice(i, i + 2))) score += 1
+    }
+    if (score > bestScore) {
+      bestScore = score
+      best = s
+    }
+  })
+  return best.figure
 }
 
 /* ===== 语音输入：一句一句说，适合肢体障碍用户 ===== */
@@ -128,6 +151,7 @@ async function send() {
       role: 'assistant',
       content: answer,
       cost,
+      q,
       sources: data.sources || [],
       retrieval: data.retrieval || '',
     })
@@ -192,6 +216,12 @@ onBeforeUnmount(() => {
             {{ s.topic }}<template v-if="si < msg.sources.length - 1">、</template>
           </span>
         </div>
+
+        <FigureView
+          v-if="figureOf(msg)"
+          :figure="figureOf(msg)"
+          compact
+        />
 
         <div v-if="msg.role === 'assistant'" class="msg-actions">
           <button type="button" class="mini" @click="speak(msg.content)">朗读这段</button>

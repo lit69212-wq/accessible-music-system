@@ -86,6 +86,15 @@ try:
 except Exception:
     QUIZ = []
 
+# 配图：由前端用 SVG 按坐标绘制，保证音位与和弦构成不会画错
+FIGURES = {}
+try:
+    _fg = DATA_DIR / "figures.json"
+    if _fg.exists():
+        FIGURES = json.loads(_fg.read_text(encoding="utf-8")).get("figures", {})
+except Exception:
+    FIGURES = {}
+
 # 教学序列：按学科依赖关系编排（先音高与时值 → 记谱 → 节奏与音程 → 调式与和弦）
 CURRICULUM = [
     {
@@ -306,7 +315,15 @@ async def handle_chat(request: Request):
     usage = data.get("usage", {})
     return {
         "answer": answer,
-        "sources": [{"id": it["id"], "topic": it["topic"], "category": it["category"]} for it in items],
+        "sources": [
+            {
+                "id": it["id"],
+                "topic": it["topic"],
+                "category": it["category"],
+                "figure": FIGURES.get(it["id"]),
+            }
+            for it in items
+        ],
         "retrieval": method,
         "model": data.get("model", body["model"]),
         "tokens": usage.get("total_tokens", 0),
@@ -344,6 +361,7 @@ async def kb_list():
                 "category": e["category"],
                 "tags": e.get("tags", []),
                 "text": e.get("text", ""),
+                "figure": FIGURES.get(e["id"]),
             }
             for e in KB_ENTRIES.values()
         ],
@@ -378,6 +396,7 @@ def build_plan(profile: str, level: str, goal: str):
                 "topic": e["topic"],
                 "category": e["category"],
                 "text": e["text"],
+                "figure": FIGURES.get(e["id"]),
                 "minutes": minutes,
                 "review": level != "零基础" and week_no == 1,
             })
@@ -429,6 +448,16 @@ async def quiz(ids: str = "", kb: str = "", limit: int = 0):
     if limit and limit > 0:
         pool = pool[:limit]
     return {"count": len(pool), "questions": pool}
+
+
+# ============ 配图 ============
+@app.get("/figure/{kb_id}")
+@app.get("/api/figure/{kb_id}")
+async def figure(kb_id: str):
+    fig = FIGURES.get(kb_id)
+    if not fig:
+        return JSONResponse({"error": "这条知识点没有配图。"}, status_code=404)
+    return {"id": kb_id, "figure": fig}
 
 
 # 前端静态页面：打包时带上 dist/ 目录即由本服务对外提供

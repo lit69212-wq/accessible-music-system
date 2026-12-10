@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { speak, askAbout, stopSpeak } from '../store'
+import FigureView from '../components/FigureView.vue'
 
 const entries = ref([])
 const loading = ref(true)
@@ -116,6 +117,8 @@ function pickCat(c) {
           </summary>
 
           <p class="text">{{ e.text }}</p>
+
+          <FigureView v-if="e.figure" :figure="e.figure" compact />
 
           <p class="tags">
             <span v-for="t in e.tags" :key="t" class="tag">{{ t }}</span>
